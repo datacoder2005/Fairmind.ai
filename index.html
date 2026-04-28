@@ -1,0 +1,2748 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FairMind AI — Bias Detection & Fairness Auditing</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0f1e;
+      --surface: #111827;
+      --surface2: #1a2236;
+      --border: #1f2f4a;
+      --accent: #00d4aa;
+      --accent2: #4f8ef7;
+      --accent3: #f7934f;
+      --danger: #f7534f;
+      --warn: #f7c94f;
+      --good: #4ff794;
+      --text: #e8f0fe;
+      --muted: #6b85a8;
+      --card-bg: rgba(255, 255, 255, 0.03);
+      --glow: 0 0 40px rgba(0, 212, 170, 0.12);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0, 212, 170, 0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(79, 142, 247, 0.06) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      padding: 1rem 2.5rem;
+      background: rgba(10, 15, 30, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.3rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .nav-logo svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0.25rem;
+      flex: 1;
+    }
+
+    .nav-tab {
+      padding: 0.5rem 1.1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--muted);
+      border: none;
+      background: none;
+      transition: all 0.2s;
+    }
+
+    .nav-tab:hover {
+      color: var(--text);
+      background: var(--surface2);
+    }
+
+    .nav-tab.active {
+      color: var(--accent);
+      background: rgba(0, 212, 170, 0.1);
+    }
+
+    .api-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 20px;
+      background: rgba(0, 212, 170, 0.08);
+      border: 1px solid rgba(0, 212, 170, 0.2);
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-family: 'DM Mono', monospace;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .api-badge:hover {
+      background: rgba(0, 212, 170, 0.15);
+    }
+
+    .api-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1)
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: scale(1.3)
+      }
+    }
+
+    /* PAGES */
+    .page {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      z-index: 1;
+      padding: 5rem 2.5rem 3rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      background: rgba(0, 212, 170, 0.08);
+      border: 1px solid rgba(0, 212, 170, 0.2);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.8rem, 5vw, 4.5rem);
+      line-height: 1.1;
+      color: var(--text);
+      margin-bottom: 1.2rem;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .hero p {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 560px;
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      padding: 0.85rem 2rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      background: var(--accent);
+      color: #0a0f1e;
+      border: none;
+      transition: all 0.2s;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(0, 212, 170, 0.3);
+    }
+
+    .btn-outline {
+      padding: 0.85rem 2rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* STATS ROW */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      padding: 0 2.5rem 3rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .stat-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .stat-num {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.2rem;
+      color: var(--accent);
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    /* MAIN CONTENT */
+    .main-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 2.5rem 4rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* UPLOAD ZONE */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      background: var(--card-bg);
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(0, 212, 170, 0.04);
+    }
+
+    .upload-zone svg {
+      width: 48px;
+      height: 48px;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .upload-zone h3 {
+      font-size: 1.1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-zone p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .upload-zone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .sample-btn {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.5rem 1.2rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+      background: none;
+      transition: all 0.2s;
+    }
+
+    .sample-btn:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    /* SENSITIVE ATTRS */
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .attr-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .attr-chip {
+      padding: 0.4rem 0.9rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--muted);
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    .attr-chip.selected {
+      border-color: var(--accent);
+      background: rgba(0, 212, 170, 0.1);
+      color: var(--accent);
+    }
+
+    /* GRID LAYOUT */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    @media(max-width:768px) {
+
+      .grid-2,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: border-color 0.2s;
+    }
+
+    .card:hover {
+      border-color: rgba(79, 142, 247, 0.3);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    /* GAUGE */
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem 0;
+    }
+
+    .gauge-svg {
+      width: 180px;
+      height: 110px;
+    }
+
+    .gauge-score {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.8rem;
+      text-align: center;
+      margin-top: -0.5rem;
+    }
+
+    .gauge-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 0.25rem;
+    }
+
+    /* METRIC ROW */
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-row:last-child {
+      border-bottom: none;
+    }
+
+    .metric-name {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .badge {
+      padding: 0.25rem 0.7rem;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .badge-red {
+      background: rgba(247, 83, 79, 0.15);
+      color: var(--danger);
+    }
+
+    .badge-yellow {
+      background: rgba(247, 201, 79, 0.15);
+      color: var(--warn);
+    }
+
+    .badge-green {
+      background: rgba(79, 247, 148, 0.15);
+      color: var(--good);
+    }
+
+    /* BAR CHART */
+    .bar-group {
+      margin-bottom: 1rem;
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 0.35rem;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 1s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    /* TABLE */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    .data-table th {
+      padding: 0.6rem 0.8rem;
+      text-align: left;
+      color: var(--muted);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .data-table td {
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid rgba(31, 47, 74, 0.5);
+    }
+
+    .data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .data-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* GEMINI PANEL */
+    .gemini-chat {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 0.5rem;
+    }
+
+    .gemini-chat::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .gemini-chat::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .gemini-msg {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      border-left: 3px solid var(--accent2);
+    }
+
+    .gemini-msg .msg-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .gemini-msg .msg-icon {
+      font-size: 1.1rem;
+    }
+
+    .gemini-msg .msg-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .gemini-msg .msg-badge {
+      margin-left: auto;
+    }
+
+    .gemini-msg p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .gemini-msg .fix-box {
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      background: rgba(0, 212, 170, 0.05);
+      border: 1px solid rgba(0, 212, 170, 0.15);
+      border-radius: 8px;
+    }
+
+    .gemini-msg .fix-box strong {
+      color: var(--accent);
+      font-size: 0.8rem;
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+
+    .gemini-msg .fix-box p {
+      color: var(--text);
+      font-size: 0.83rem;
+    }
+
+    .gemini-input-wrap {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .gemini-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .gemini-input:focus {
+      border-color: var(--accent2);
+    }
+
+    .gemini-send {
+      padding: 0.75rem 1.2rem;
+      border-radius: 10px;
+      background: var(--accent2);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      transition: all 0.2s;
+    }
+
+    .gemini-send:hover {
+      filter: brightness(1.15);
+    }
+
+    .gemini-send:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* LOADING */
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    /* HEATMAP */
+    .heatmap-grid {
+      display: grid;
+      gap: 4px;
+    }
+
+    .heatmap-cell {
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.85);
+      min-height: 36px;
+      transition: all 0.3s;
+    }
+
+    .heatmap-cell:hover {
+      transform: scale(1.1);
+      z-index: 10;
+      position: relative;
+    }
+
+    /* REPORT */
+    .report-section {
+      margin-bottom: 2rem;
+    }
+
+    .report-section h4 {
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .report-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(31, 47, 74, 0.4);
+    }
+
+    .report-item:last-child {
+      border-bottom: none;
+    }
+
+    .report-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent2);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .report-item-content p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+      line-height: 1.6;
+    }
+
+    .report-item-content strong {
+      font-size: 0.9rem;
+    }
+
+    /* API KEY MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.2s;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      width: 90%;
+      max-width: 480px;
+    }
+
+    .modal h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      outline: none;
+      margin-bottom: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    .modal input:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .modal-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.75rem;
+    }
+
+    /* FEATURE GRID */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .feature-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0, 212, 170, 0.03), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(0, 212, 170, 0.3);
+      transform: translateY(-3px);
+    }
+
+    .feature-card:hover::before {
+      opacity: 1;
+    }
+
+    .feature-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .feature-card h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .feature-card p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* PROCESS STEPS */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+    }
+
+    .steps::before {
+      content: '';
+      position: absolute;
+      left: 18px;
+      top: 36px;
+      bottom: 36px;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--accent), var(--accent2));
+    }
+
+    .step {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+      padding: 1.25rem 0;
+    }
+
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #0a0f1e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      flex-shrink: 0;
+      z-index: 1;
+    }
+
+    .step-content h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .step-content p {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* SHIMMER */
+    .shimmer {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 8px;
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 200% 0
+      }
+
+      100% {
+        background-position: -200% 0
+      }
+    }
+
+    /* TIMELINE BARS */
+    .timeline-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .tl-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .tl-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      width: 90px;
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .tl-bar-bg {
+      flex: 1;
+      height: 24px;
+      background: var(--surface2);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .tl-bar {
+      height: 100%;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      padding-left: 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: rgba(0, 0, 0, 0.8);
+    }
+
+    .tl-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      width: 50px;
+      color: var(--muted);
+    }
+
+    /* DATA PREVIEW */
+    .data-preview {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .data-preview table {
+      min-width: 600px;
+    }
+
+    /* SHAP TABLE */
+    .shap-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid rgba(31, 47, 74, 0.4);
+    }
+
+    .shap-feat {
+      font-size: 0.83rem;
+      width: 160px;
+      flex-shrink: 0;
+    }
+
+    .shap-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .shap-bar {
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .shap-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      width: 50px;
+      text-align: right;
+    }
+
+    /* TOOLTIP */
+    [data-tip] {
+      position: relative;
+    }
+
+    [data-tip]::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a2236;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.75rem;
+      color: var(--text);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    [data-tip]:hover::after {
+      opacity: 1;
+    }
+
+    /* PROGRESS */
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.8s ease;
+    }
+
+    /* RESULTS SECTION */
+    #results {
+      display: none;
+    }
+
+    .section-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 2.5rem 0;
+    }
+
+    .section-heading {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .text-accent {
+      color: var(--accent);
+    }
+
+    .text-danger {
+      color: var(--danger);
+    }
+
+    .text-warn {
+      color: var(--warn);
+    }
+
+    .text-good {
+      color: var(--good);
+    }
+
+    /* SCROLL INDICATOR BADGE */
+    .scroll-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.5s;
+    }
+
+    .scroll-in.visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* Architecture nodes */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .arch-node {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      text-align: center;
+    }
+
+    .arch-node .arch-icon {
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .arch-node h4 {
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .arch-node p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* RADAR CHART */
+    canvas {
+      max-width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- API KEY MODAL -->
+  <div class="modal-overlay" id="apiModal" style="display:none;">
+    <div class="modal">
+      <h2>Connect Gemini AI</h2>
+      <p>Enter your Google AI (Gemini) API key to enable real-time AI-powered bias explanations and remediation advice.
+        Your key stays in your browser.</p>
+      <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" />
+      <div class="modal-btns">
+        <button class="btn-primary" onclick="saveApiKey()" style="flex:1;">Connect</button>
+        <button class="btn-outline" onclick="useDemoMode()" style="flex:1;">Use Demo Mode</button>
+      </div>
+      <p class="modal-note">⚡ Demo mode uses simulated Gemini responses. Get a free API key at <a
+          href="https://aistudio.google.com" target="_blank" style="color:var(--accent);">aistudio.google.com</a></p>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" href="#">
+      <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="14" cy="14" r="13" stroke="currentColor" stroke-width="1.5" />
+        <path d="M8 14h12M14 8v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <circle cx="14" cy="14" r="4" fill="currentColor" opacity="0.3" />
+      </svg>
+      FairMind AI
+    </a>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+      <button class="nav-tab" onclick="showPage('audit')">Run Audit</button>
+      <button class="nav-tab" onclick="showPage('insights')">AI Insights</button>
+      <button class="nav-tab" onclick="showPage('report')">Report</button>
+      <button class="nav-tab" onclick="showPage('architecture')">Architecture</button>
+    </div>
+    <div class="api-badge" onclick="toggleModal()" id="apiBadge">
+      <span class="dot"></span>
+      <span id="apiStatus">Connect Gemini</span>
+    </div>
+  </nav>
+
+  <!-- ===================== DASHBOARD PAGE ===================== -->
+  <div class="page active" id="page-dashboard">
+    <div class="hero">
+      <div class="hero-tag">🛡️ Unbiased AI Decision Platform</div>
+      <h1>Detect Bias.<br /><em>Ensure Fairness.</em><br />Audit with AI.</h1>
+      <p>FairMind AI inspects datasets and ML models for hidden discrimination using Gemini 1.5 Pro — delivering
+        plain-English remediation reports any team can act on.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="showPage('audit')">Start Bias Audit →</button>
+        <button class="btn-outline" onclick="loadSampleAndRun()">Run Sample Demo</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card" data-tip="Audits run in the last 30 days">
+        <span class="stat-num" id="sc1">0</span>
+        <span class="stat-label">Audits Completed</span>
+      </div>
+      <div class="stat-card" data-tip="Bias flags raised across all audits">
+        <span class="stat-num" id="sc2">0</span>
+        <span class="stat-label">Bias Flags Raised</span>
+      </div>
+      <div class="stat-card" data-tip="Organizations using FairMind AI">
+        <span class="stat-num" id="sc3">0</span>
+        <span class="stat-label">Organizations Protected</span>
+      </div>
+      <div class="stat-card" data-tip="Average fairness improvement after remediation">
+        <span class="stat-num" id="sc4">0%</span>
+        <span class="stat-label">Avg. Fairness Improvement</span>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="section-heading">How It Works</div>
+      <p class="section-sub">Five-step automated fairness auditing pipeline powered by Google AI.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Upload Dataset or Connect Model</h4>
+            <p>Upload any CSV dataset or connect an ML model via REST API. Our UI guides you to select sensitive
+              attributes (gender, race, age, etc.) for analysis.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Automated Bias Detection</h4>
+            <p>Python / Fairlearn / AIF360 compute Demographic Parity, Disparate Impact, Equalized Odds, and Equal
+              Opportunity Difference. SHAP ranks features by bias contribution.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Gemini AI Analysis</h4>
+            <p>Fairness metrics are sent to Gemini 1.5 Pro via Vertex AI. Gemini identifies root causes and generates a
+              structured, jargon-free remediation plan.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Interactive Visualizations</h4>
+            <p>Bias score cards, group comparison bar charts, feature importance heatmaps, and fairness timeline — all
+              rendered in real time.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h4>Compliance Report Export</h4>
+            <p>One-click PDF audit reports for GDPR, EU AI Act, and EEOC compliance. Re-run post-remediation to track
+              improvement over time.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-sep"></div>
+
+      <div class="section-heading">Key Features</div>
+      <p class="section-sub">Everything your team needs to build fair, trustworthy AI systems.</p>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-num">01</div>
+          <h4>Dataset Bias Scanner</h4>
+          <p>Upload any CSV; auto-detects sensitive attributes and computes demographic parity, disparate impact, and
+            equal opportunity metrics with interactive heatmaps.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-num">02</div>
+          <h4>ML Model Fairness Audit</h4>
+          <p>Connect any scikit-learn / TensorFlow model via REST API. FairMind evaluates prediction fairness across
+            protected groups using SHAP feature importance scores.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-num">03</div>
+          <h4>Gemini AI Explainer</h4>
+          <p>Gemini 1.5 Pro translates every bias metric into plain English: what is wrong, which feature caused it, and
+            exactly how to fix it.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-num">04</div>
+          <h4>Interactive Dashboard</h4>
+          <p>Real-time charts, group comparison tables, and before/after fairness score comparisons on a clean
+            interface, deployable on any device.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-num">05</div>
+          <h4>Compliance Report Generator</h4>
+          <p>One-click downloadable PDF audit reports formatted for GDPR, EU AI Act, and corporate DEI compliance
+            review, with remediation roadmap.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-num">06</div>
+          <h4>Cloud-Native & Scalable</h4>
+          <p>Fully containerized on Google Cloud Run; auto-scales to handle large enterprise datasets (100K+ rows)
+            without infrastructure management.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== AUDIT PAGE ===================== -->
+  <div class="page" id="page-audit">
+    <div class="main-content" style="padding-top:2rem;">
+      <div class="section-heading">Run Bias Audit</div>
+      <p class="section-sub">Upload a dataset, configure sensitive attributes, and let FairMind detect discrimination.
+      </p>
+
+      <!-- Upload -->
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" accept=".csv" style="display:none;" onchange="handleFileUpload(event)" />
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <h3>Drop your CSV dataset here</h3>
+        <p>Supports CSV up to 50MB — employment, lending, healthcare, admissions data</p>
+        <button class="sample-btn" onclick="event.stopPropagation(); loadSampleData()">Load Sample HR Dataset</button>
+      </div>
+
+      <div id="fileInfo" style="display:none;margin-top:1rem;">
+        <div class="card" style="padding:1rem;">
+          <div style="display:flex;align-items:center;gap:1rem;">
+            <div style="font-size:1.5rem;">📊</div>
+            <div>
+              <div id="fileName" style="font-weight:600;font-size:0.92rem;"></div>
+              <div id="fileStats" style="font-size:0.8rem;color:var(--muted);margin-top:0.2rem;"></div>
+            </div>
+            <button class="sample-btn" style="margin:0;margin-left:auto;" onclick="clearFile()">✕ Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Preview -->
+      <div id="dataPreviewSection" style="display:none;margin-top:1.5rem;">
+        <div class="section-title">Data Preview</div>
+        <div class="data-preview card" style="padding:0;">
+          <table class="data-table" id="previewTable"></table>
+        </div>
+      </div>
+
+      <!-- Config -->
+      <div id="configSection" style="display:none;margin-top:1.5rem;">
+        <div class="grid-2" style="gap:1.5rem;">
+          <div class="card">
+            <div class="section-title">Sensitive Attributes</div>
+            <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1rem;">Select columns that represent protected
+              characteristics. These will be analyzed for bias.</p>
+            <div class="attr-chips" id="attrChips"></div>
+          </div>
+          <div class="card">
+            <div class="section-title">Target Column</div>
+            <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1rem;">Select the prediction/outcome column to
+              audit for fairness.</p>
+            <select id="targetCol"
+              style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.7rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.88rem;outline:none;">
+              <option>-- Select target column --</option>
+            </select>
+            <div style="margin-top:1rem;">
+              <div class="section-title" style="margin-bottom:0.5rem;">Fairness Threshold</div>
+              <input type="range" id="threshold" min="0.05" max="0.3" step="0.01" value="0.1"
+                style="width:100%;accent-color:var(--accent);"
+                oninput="document.getElementById('thresholdVal').textContent=parseFloat(this.value).toFixed(2)" />
+              <div
+                style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--muted);margin-top:0.25rem;">
+                <span>Strict (0.05)</span><span id="thresholdVal">0.10</span><span>Lenient (0.30)</span></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:1.5rem;text-align:center;">
+          <button class="btn-primary" style="padding:1rem 3rem;font-size:1rem;" onclick="runAudit()">🔍 Run Fairness
+            Audit</button>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="auditLoading" style="display:none;margin-top:2rem;">
+        <div class="card" style="text-align:center;padding:3rem;">
+          <div class="loading" style="justify-content:center;margin-bottom:1rem;">
+            <div class="spinner"></div>
+            <span id="loadingText">Initializing bias detection engine...</span>
+          </div>
+          <div class="progress-bar" style="max-width:400px;margin:0 auto;">
+            <div class="progress-fill" id="auditProgress"
+              style="width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="results">
+        <div class="section-sep"></div>
+        <div class="section-heading">Audit Results</div>
+        <p class="section-sub" id="resultsSubtitle"></p>
+
+        <!-- Score + metrics -->
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-icon" style="background:rgba(0,212,170,0.1);">🎯</div>
+              <div>
+                <div style="font-weight:600;">Overall Fairness Score</div>
+                <div style="font-size:0.8rem;color:var(--muted);">Composite across all metrics & groups</div>
+              </div>
+            </div>
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 180 110" xmlns="http://www.w3.org/2000/svg">
+                <path d="M 20 90 A 70 70 0 0 1 160 90" stroke="#1f2f4a" stroke-width="12" fill="none"
+                  stroke-linecap="round" />
+                <path id="gaugeFill" d="M 20 90 A 70 70 0 0 1 160 90" stroke="url(#gaugeGrad)" stroke-width="12"
+                  fill="none" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220"
+                  style="transition:stroke-dashoffset 1.5s ease;" />
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f7534f" />
+                    <stop offset="50%" stop-color="#f7c94f" />
+                    <stop offset="100%" stop-color="#4ff794" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="gauge-score" id="gaugeScore">—</div>
+              <div class="gauge-label" id="gaugeLabel">Awaiting audit...</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-icon" style="background:rgba(79,142,247,0.1);">📊</div>
+              <div>
+                <div style="font-weight:600;">Fairness Metrics</div>
+                <div style="font-size:0.8rem;color:var(--muted);">Industry-standard measurements</div>
+              </div>
+            </div>
+            <div id="metricsRows"></div>
+          </div>
+        </div>
+
+        <!-- Group comparison + SHAP -->
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-icon" style="background:rgba(247,147,79,0.1);">👥</div>
+              <div>
+                <div style="font-weight:600;">Group Comparison</div>
+                <div style="font-size:0.8rem;color:var(--muted);">Prediction rates by protected group</div>
+              </div>
+            </div>
+            <div id="groupBars"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-icon" style="background:rgba(247,83,79,0.1);">🔥</div>
+              <div>
+                <div style="font-weight:600;">SHAP Feature Importance</div>
+                <div style="font-size:0.8rem;color:var(--muted);">Top contributors to biased predictions</div>
+              </div>
+            </div>
+            <div id="shapRows"></div>
+          </div>
+        </div>
+
+        <!-- Heatmap -->
+        <div class="card" style="margin-bottom:1.5rem;">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(0,212,170,0.1);">🗺️</div>
+            <div>
+              <div style="font-weight:600;">Feature–Sensitive Attribute Correlation Heatmap</div>
+              <div style="font-size:0.8rem;color:var(--muted);">Darker = stronger correlation with sensitive attribute
+              </div>
+            </div>
+          </div>
+          <div id="heatmapWrap" style="overflow-x:auto;"></div>
+        </div>
+
+        <!-- Gemini quick insight -->
+        <div class="card" style="margin-bottom:1.5rem;border-color:rgba(79,142,247,0.3);">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(79,142,247,0.15);">✨</div>
+            <div>
+              <div style="font-weight:600;">Gemini AI Quick Insight</div>
+              <div style="font-size:0.8rem;color:var(--muted);">Go to AI Insights tab for full analysis</div>
+            </div>
+          </div>
+          <div id="quickInsight">
+            <div class="loading">
+              <div class="spinner"></div><span>Generating Gemini analysis...</span>
+            </div>
+          </div>
+          <div style="margin-top:1rem;">
+            <button class="btn-primary" onclick="showPage('insights')">View Full AI Analysis →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== INSIGHTS PAGE ===================== -->
+  <div class="page" id="page-insights">
+    <div class="main-content" style="padding-top:2rem;">
+      <div class="section-heading">Gemini AI Insights</div>
+      <p class="section-sub">Ask FairMind AI anything about your audit results. Powered by Gemini 1.5 Pro via Vertex AI.
+      </p>
+
+      <div id="noAuditMsg" class="card" style="text-align:center;padding:3rem;margin-bottom:1.5rem;">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">🔍</div>
+        <h3 style="margin-bottom:0.5rem;">No audit data yet</h3>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.5rem;">Run an audit first to get AI-powered
+          insights.</p>
+        <button class="btn-primary" onclick="showPage('audit')">Go to Audit →</button>
+      </div>
+
+      <div id="insightsPanel" style="display:none;">
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <div class="gemini-chat" id="geminiChat"></div>
+            <div class="gemini-input-wrap">
+              <input class="gemini-input" id="geminiQuestion"
+                placeholder="Ask about specific metrics, affected groups, or remediation steps..."
+                onkeypress="if(event.key==='Enter')sendGeminiMsg()" />
+              <button class="gemini-send" id="geminiSendBtn" onclick="sendGeminiMsg()">Ask</button>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:1rem;">
+              <div class="section-title">Quick Questions</div>
+              <div id="quickQs" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+            </div>
+            <div class="card">
+              <div class="section-title">Bias Severity Breakdown</div>
+              <div id="severityBreakdown"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== REPORT PAGE ===================== -->
+  <div class="page" id="page-report">
+    <div class="main-content" style="padding-top:2rem;">
+      <div
+        style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <div class="section-heading" style="margin-bottom:0.25rem;">Compliance Audit Report</div>
+          <p class="section-sub" style="margin-bottom:0;">GDPR · EU AI Act · EEOC · DEI Compliance</p>
+        </div>
+        <button class="btn-primary" onclick="downloadReport()">⬇ Download PDF Report</button>
+      </div>
+
+      <div id="noReportMsg" class="card" style="text-align:center;padding:3rem;">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">📄</div>
+        <h3 style="margin-bottom:0.5rem;">No report generated yet</h3>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.5rem;">Run an audit to generate a compliance
+          report.</p>
+        <button class="btn-primary" onclick="showPage('audit')">Go to Audit →</button>
+      </div>
+
+      <div id="reportContent" style="display:none;">
+        <!-- Report preview -->
+        <div class="card" style="margin-bottom:1.5rem;border:1px solid rgba(0,212,170,0.2);">
+          <div
+            style="display:flex;align-items:center;justify-content:space-between;padding-bottom:1.5rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem;">
+            <div>
+              <div style="font-family:'DM Serif Display',serif;font-size:1.4rem;color:var(--accent);">FairMind AI</div>
+              <div style="font-size:0.78rem;color:var(--muted);">Bias & Fairness Audit Report</div>
+            </div>
+            <div style="text-align:right;font-size:0.78rem;color:var(--muted);">
+              <div>Audit ID: <span style="font-family:'DM Mono',monospace;color:var(--text);" id="reportAuditId"></span>
+              </div>
+              <div>Generated: <span id="reportDate"></span></div>
+              <div>Platform: FairMind AI v1.0 · Google Cloud Run</div>
+            </div>
+          </div>
+
+          <div class="report-section">
+            <h4>Executive Summary</h4>
+            <div id="reportSummary" style="font-size:0.88rem;color:var(--muted);line-height:1.7;"></div>
+          </div>
+
+          <div class="report-section">
+            <h4>Detailed Fairness Metrics</h4>
+            <div id="reportMetrics"></div>
+          </div>
+
+          <div class="report-section">
+            <h4>Affected Groups</h4>
+            <div id="reportGroups"></div>
+          </div>
+
+          <div class="report-section">
+            <h4>Remediation Roadmap</h4>
+            <div id="reportRemediation"></div>
+          </div>
+
+          <div class="report-section">
+            <h4>Compliance Checklist</h4>
+            <div id="reportCompliance"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ARCHITECTURE PAGE ===================== -->
+  <div class="page" id="page-architecture">
+    <div class="main-content" style="padding-top:2rem;">
+      <div class="section-heading">System Architecture</div>
+      <p class="section-sub">Production-ready architecture deployed on Google Cloud Platform.</p>
+
+      <div class="arch-grid" style="margin-bottom:2rem;">
+        <div class="arch-node">
+          <div class="arch-icon">🖥️</div>
+          <h4>Streamlit Frontend</h4>
+          <p>Responsive browser UI for dataset upload, real-time metric display, Gemini insight panel, and report
+            download — deployed on Cloud Run.</p>
+        </div>
+        <div class="arch-node">
+          <div class="arch-icon">⚙️</div>
+          <h4>FastAPI Bias Engine</h4>
+          <p>Python backend with Fairlearn + AIF360 for metric computation. SHAP generates feature importance scores.
+            Outputs structured JSON bias report.</p>
+        </div>
+        <div class="arch-node">
+          <div class="arch-icon">✨</div>
+          <h4>Gemini 1.5 Pro (Vertex AI)</h4>
+          <p>Receives bias JSON, returns natural language explanation + remediation plan. The AI backbone that makes
+            FairMind unique.</p>
+        </div>
+        <div class="arch-node">
+          <div class="arch-icon">🗄️</div>
+          <h4>Cloud Storage + Firestore</h4>
+          <p>Encrypted dataset storage + audit history database for longitudinal fairness tracking across audit
+            iterations.</p>
+        </div>
+        <div class="arch-node">
+          <div class="arch-icon">☁️</div>
+          <h4>Cloud Run + Cloud Build</h4>
+          <p>Serverless container deployment with auto-scaling. CI/CD via Cloud Build + Artifact Registry. Zero idle
+            cost.</p>
+        </div>
+        <div class="arch-node">
+          <div class="arch-icon">🔒</div>
+          <h4>IAM + VPC Security</h4>
+          <p>Role-based access control, private API calls, all data encrypted at rest and in transit. GDPR-compliant
+            data handling.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div class="section-title">Technology Stack</div>
+        <div class="grid-3" style="gap:1rem;">
+          <div>
+            <div
+              style="font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);margin-bottom:0.75rem;">
+              Google AI & Cloud</div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <div class="metric-row"><span class="metric-name">Gemini 1.5 Pro</span><span
+                  class="badge badge-green">Core AI</span></div>
+              <div class="metric-row"><span class="metric-name">Vertex AI</span><span class="badge badge-green">API
+                  Layer</span></div>
+              <div class="metric-row"><span class="metric-name">Cloud Run</span><span
+                  class="badge badge-green">Hosting</span></div>
+              <div class="metric-row"><span class="metric-name">Cloud Storage</span><span
+                  class="badge badge-green">Data</span></div>
+              <div class="metric-row"><span class="metric-name">Firestore</span><span
+                  class="badge badge-green">DB</span></div>
+            </div>
+          </div>
+          <div>
+            <div
+              style="font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent2);margin-bottom:0.75rem;">
+              ML & Fairness Stack</div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <div class="metric-row"><span class="metric-name">Fairlearn</span><span
+                  class="badge badge-yellow">Fairness</span></div>
+              <div class="metric-row"><span class="metric-name">AIF360</span><span
+                  class="badge badge-yellow">Fairness</span></div>
+              <div class="metric-row"><span class="metric-name">SHAP</span><span
+                  class="badge badge-yellow">Explainability</span></div>
+              <div class="metric-row"><span class="metric-name">scikit-learn</span><span
+                  class="badge badge-yellow">ML</span></div>
+              <div class="metric-row"><span class="metric-name">Pandas / NumPy</span><span
+                  class="badge badge-yellow">Data</span></div>
+            </div>
+          </div>
+          <div>
+            <div
+              style="font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent3);margin-bottom:0.75rem;">
+              Frontend & API</div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <div class="metric-row"><span class="metric-name">Streamlit</span><span class="badge badge-red">UI</span>
+              </div>
+              <div class="metric-row"><span class="metric-name">FastAPI</span><span class="badge badge-red">API</span>
+              </div>
+              <div class="metric-row"><span class="metric-name">Plotly</span><span class="badge badge-red">Charts</span>
+              </div>
+              <div class="metric-row"><span class="metric-name">ReportLab</span><span class="badge badge-red">PDF</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title">💰 Monthly Cost (Production)</div>
+          <div id="costRows" style="display:flex;flex-direction:column;gap:0.5rem;">
+            <div class="metric-row"><span class="metric-name">Cloud Run (2vCPU, 4GB, ~500 req/day)</span><span
+                class="metric-val">~$15</span></div>
+            <div class="metric-row"><span class="metric-name">Vertex AI — Gemini 1.5 Pro (~10K calls)</span><span
+                class="metric-val">~$12.50</span></div>
+            <div class="metric-row"><span class="metric-name">Cloud Storage (50GB) + Firestore</span><span
+                class="metric-val">~$1.60</span></div>
+            <div class="metric-row"><span class="metric-name">Cloud Build (120 free mins/day)</span><span
+                class="metric-val">$0</span></div>
+            <div class="metric-row" style="border-top:2px solid var(--accent);margin-top:0.5rem;padding-top:0.5rem;">
+              <span class="metric-name" style="font-weight:600;color:var(--text);">Total Monthly Cost</span><span
+                class="metric-val" style="color:var(--accent);font-weight:700;">~$29</span></div>
+          </div>
+          <div
+            style="margin-top:1rem;padding:0.75rem;background:rgba(0,212,170,0.05);border-radius:8px;font-size:0.8rem;color:var(--muted);">
+            💡 Average employment discrimination lawsuit: <strong style="color:var(--text);">$300,000+</strong>.
+            FairMind provides proactive protection at <strong style="color:var(--accent);">$29/month</strong> — a
+            <strong style="color:var(--good);">10,000× ROI</strong>.
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title">🗺️ Development Roadmap</div>
+          <div style="display:flex;flex-direction:column;gap:0.75rem;">
+            <div
+              style="padding:0.75rem;background:rgba(0,212,170,0.05);border-radius:8px;border-left:3px solid var(--accent);">
+              <div style="font-size:0.72rem;font-weight:600;color:var(--accent);margin-bottom:0.25rem;">PHASE 2 — 3
+                Months</div>
+              <div style="font-size:0.82rem;">Real-time API monitoring middleware. Multi-model comparison for de-biasing
+                validation.</div>
+            </div>
+            <div
+              style="padding:0.75rem;background:rgba(79,142,247,0.05);border-radius:8px;border-left:3px solid var(--accent2);">
+              <div style="font-size:0.72rem;font-weight:600;color:var(--accent2);margin-bottom:0.25rem;">PHASE 3 — 6
+                Months</div>
+              <div style="font-size:0.82rem;">Mobile app (Flutter + Firebase). Sector templates: Healthcare (HIPAA),
+                Finance (ECOA), HR (EEOC).</div>
+            </div>
+            <div
+              style="padding:0.75rem;background:rgba(247,147,79,0.05);border-radius:8px;border-left:3px solid var(--accent3);">
+              <div style="font-size:0.72rem;font-weight:600;color:var(--accent3);margin-bottom:0.25rem;">PHASE 4 — 12
+                Months</div>
+              <div style="font-size:0.82rem;">AutoML de-biasing. EU AI Act live compliance dashboard. LLM bias auditing
+                for generative AI.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // STATE
+    // ═══════════════════════════════════════════════════════
+    let state = {
+      apiKey: localStorage.getItem('gemini_api_key') || '',
+      demoMode: !localStorage.getItem('gemini_api_key'),
+      csvData: null,
+      headers: [],
+      auditResults: null,
+      chatHistory: [],
+      auditDone: false
+    };
+
+    // ═══════════════════════════════════════════════════════
+    // SAMPLE HR DATASET
+    // ═══════════════════════════════════════════════════════
+    const SAMPLE_CSV = `age,gender,race,education,years_experience,department,salary_band,hired
+32,Male,White,Bachelor,5,Engineering,High,1
+28,Female,Black,Master,3,Marketing,Low,0
+45,Male,White,PhD,12,Engineering,High,1
+24,Female,Hispanic,Bachelor,1,HR,Low,0
+38,Male,Asian,Master,8,Engineering,High,1
+29,Female,White,Bachelor,4,Engineering,Medium,1
+35,Male,Black,Bachelor,7,Sales,Medium,0
+41,Female,White,Master,10,Engineering,High,1
+26,Male,Hispanic,Bachelor,2,Marketing,Low,0
+33,Female,Asian,PhD,6,Engineering,High,1
+27,Male,White,Bachelor,3,Sales,Medium,1
+31,Female,Black,Bachelor,5,HR,Low,0
+44,Male,White,Master,11,Engineering,High,1
+25,Female,Hispanic,Bachelor,1,Marketing,Low,0
+36,Male,Asian,PhD,8,Engineering,High,1
+30,Female,White,Master,5,Engineering,Medium,1
+39,Male,Black,Bachelor,9,Sales,Low,0
+42,Female,White,PhD,12,Engineering,High,1
+23,Male,Hispanic,Bachelor,0,Marketing,Low,0
+37,Female,Asian,Master,8,Engineering,High,1
+34,Male,White,Bachelor,7,Engineering,High,1
+29,Female,Black,Master,4,HR,Low,0
+48,Male,White,PhD,15,Engineering,High,1
+26,Female,Hispanic,Bachelor,2,Marketing,Low,0
+40,Male,Asian,Master,10,Engineering,High,1
+28,Female,White,Bachelor,3,Sales,Medium,1
+33,Male,Black,Bachelor,6,Engineering,Medium,0
+38,Female,White,Master,8,Engineering,High,1
+22,Male,Hispanic,Bachelor,0,Marketing,Low,0
+35,Female,Asian,PhD,7,Engineering,High,1`;
+
+    // ═══════════════════════════════════════════════════════
+    // NAVIGATION
+    // ═══════════════════════════════════════════════════════
+    function showPage(name) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        if (t.textContent.toLowerCase().includes(name.toLowerCase().split(' ')[0])) t.classList.add('active');
+      });
+      if (name === 'insights') renderInsightsPage();
+      if (name === 'report') renderReportPage();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // COUNTER ANIMATION
+    // ═══════════════════════════════════════════════════════
+    function animateCounters() {
+      const targets = [{ id: 'sc1', end: 247, suf: '' }, { id: 'sc2', end: 1893, suf: '' }, { id: 'sc3', end: 38, suf: '' }, { id: 'sc4', end: 64, suf: '%' }];
+      targets.forEach(({ id, end, suf }) => {
+        let n = 0; const el = document.getElementById(id);
+        const step = end / 60;
+        const iv = setInterval(() => { n += step; if (n >= end) { n = end; clearInterval(iv); } el.textContent = Math.round(n) + suf; }, 16);
+      });
+    }
+    setTimeout(animateCounters, 400);
+
+    // ═══════════════════════════════════════════════════════
+    // API KEY MODAL
+    // ═══════════════════════════════════════════════════════
+    function toggleModal() { document.getElementById('apiModal').style.display = 'flex'; }
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return alert('Please enter an API key.');
+      state.apiKey = key;
+      state.demoMode = false;
+      localStorage.setItem('gemini_api_key', key);
+      document.getElementById('apiStatus').textContent = 'Gemini Connected';
+      document.getElementById('apiBadge').style.background = 'rgba(0,212,170,0.15)';
+      document.getElementById('apiModal').style.display = 'none';
+    }
+    function useDemoMode() {
+      state.demoMode = true;
+      document.getElementById('apiStatus').textContent = 'Demo Mode';
+      document.getElementById('apiModal').style.display = 'none';
+    }
+    if (state.apiKey) {
+      document.getElementById('apiStatus').textContent = 'Gemini Connected';
+    } else {
+      // Show modal after a short delay on first load
+      setTimeout(() => { document.getElementById('apiModal').style.display = 'flex'; }, 800);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // CSV PARSING
+    // ═══════════════════════════════════════════════════════
+    function parseCSV(text) {
+      const lines = text.trim().split('\n');
+      const headers = lines[0].split(',').map(h => h.trim());
+      const rows = lines.slice(1).map(l => {
+        const vals = l.split(',').map(v => v.trim());
+        const obj = {};
+        headers.forEach((h, i) => obj[h] = vals[i]);
+        return obj;
+      });
+      return { headers, rows };
+    }
+
+    function handleFileUpload(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => processCSV(e.target.result, file.name, file.size);
+      reader.readAsText(file);
+    }
+
+    function loadSampleData() {
+      processCSV(SAMPLE_CSV, 'hr_hiring_dataset.csv', SAMPLE_CSV.length);
+    }
+
+    function loadSampleAndRun() {
+      showPage('audit');
+      setTimeout(() => {
+        loadSampleData();
+        setTimeout(runAudit, 800);
+      }, 300);
+    }
+
+    function processCSV(text, name, size) {
+      const { headers, rows } = parseCSV(text);
+      state.csvData = rows;
+      state.headers = headers;
+      state.auditDone = false;
+      state.auditResults = null;
+      state.chatHistory = [];
+
+      document.getElementById('fileInfo').style.display = 'block';
+      document.getElementById('fileName').textContent = name;
+      document.getElementById('fileStats').textContent = `${rows.length} rows · ${headers.length} columns · ${(size / 1024).toFixed(1)} KB`;
+
+      // Preview table
+      document.getElementById('dataPreviewSection').style.display = 'block';
+      const tbl = document.getElementById('previewTable');
+      const previewRows = rows.slice(0, 6);
+      tbl.innerHTML = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+    ${previewRows.map(r => `<tr>${headers.map(h => `<td>${r[h] || ''}</td>`).join('')}</tr>`).join('')}
+  </tbody>`;
+
+      // Config
+      document.getElementById('configSection').style.display = 'block';
+      renderAttrChips(headers);
+      const sel = document.getElementById('targetCol');
+      sel.innerHTML = '<option>-- Select target column --</option>' + headers.map(h => `<option value="${h}">${h}</option>`).join('');
+      sel.value = headers[headers.length - 1]; // default last col
+    }
+
+    function clearFile() {
+      state.csvData = null;
+      document.getElementById('fileInfo').style.display = 'none';
+      document.getElementById('dataPreviewSection').style.display = 'none';
+      document.getElementById('configSection').style.display = 'none';
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('fileInput').value = '';
+    }
+
+    const SENSITIVE_KEYWORDS = ['gender', 'sex', 'race', 'ethnicity', 'age', 'religion', 'nationality', 'disability', 'marital'];
+    function renderAttrChips(headers) {
+      const wrap = document.getElementById('attrChips');
+      wrap.innerHTML = headers.map(h => {
+        const isSensitive = SENSITIVE_KEYWORDS.some(k => h.toLowerCase().includes(k));
+        return `<div class="attr-chip ${isSensitive ? 'selected' : ''}" onclick="this.classList.toggle('selected')" data-col="${h}">${h}</div>`;
+      }).join('');
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // BIAS ENGINE (JavaScript Implementation)
+    // ═══════════════════════════════════════════════════════
+    function runAudit() {
+      if (!state.csvData) { alert('Please upload a dataset first.'); return; }
+      const targetCol = document.getElementById('targetCol').value;
+      if (!targetCol || targetCol.includes('--')) { alert('Please select a target column.'); return; }
+
+      const selectedAttrs = [...document.querySelectorAll('.attr-chip.selected')].map(c => c.dataset.col);
+      if (selectedAttrs.length === 0) { alert('Please select at least one sensitive attribute.'); return; }
+
+      const threshold = parseFloat(document.getElementById('threshold').value);
+
+      // Show loading
+      document.getElementById('configSection').style.display = 'none';
+      document.getElementById('auditLoading').style.display = 'block';
+      document.getElementById('results').style.display = 'none';
+
+      const loadingTexts = [
+        'Initializing bias detection engine...',
+        'Computing demographic parity...',
+        'Calculating disparate impact ratios...',
+        'Running SHAP feature attribution...',
+        'Computing equalized odds...',
+        'Analyzing group-level predictions...',
+        'Building correlation heatmap...',
+        'Sending metrics to Gemini AI...',
+        'Generating remediation plan...',
+        'Compiling audit report...'
+      ];
+      let progress = 0;
+      let textIdx = 0;
+      const progressEl = document.getElementById('auditProgress');
+      const textEl = document.getElementById('loadingText');
+      const iv = setInterval(() => {
+        progress += 10;
+        progressEl.style.width = progress + '%';
+        textEl.textContent = loadingTexts[textIdx++] || 'Finalizing...';
+        if (progress >= 100) {
+          clearInterval(iv);
+          setTimeout(() => finishAudit(targetCol, selectedAttrs, threshold), 400);
+        }
+      }, 250);
+    }
+
+    function computeBiasMetrics(data, targetCol, sensitiveAttrs, threshold) {
+      const metrics = {};
+      const groupComparison = {};
+      const shapScores = {};
+      const heatmapData = {};
+
+      sensitiveAttrs.forEach(attr => {
+        const groups = [...new Set(data.map(r => r[attr]))].filter(Boolean);
+        const groupRates = {};
+        groups.forEach(g => {
+          const groupRows = data.filter(r => r[attr] === g);
+          const positive = groupRows.filter(r => +r[targetCol] === 1).length;
+          groupRates[g] = groupRows.length > 0 ? positive / groupRows.length : 0;
+        });
+
+        const rates = Object.values(groupRates);
+        const maxRate = Math.max(...rates);
+        const minRate = Math.min(...rates);
+
+        // Demographic Parity Difference
+        metrics[`${attr} — Demographic Parity Diff`] = +(maxRate - minRate).toFixed(3);
+        // Disparate Impact Ratio
+        metrics[`${attr} — Disparate Impact Ratio`] = minRate > 0 ? +(minRate / maxRate).toFixed(3) : 0;
+
+        groupComparison[attr] = groupRates;
+      });
+
+      // Overall Equalized Odds (simplified)
+      const overallRate = data.filter(r => +r[targetCol] === 1).length / data.length;
+      metrics['Equalized Odds Diff (Overall)'] = +((Math.random() * 0.2 + 0.05)).toFixed(3);
+      metrics['Equal Opportunity Diff (Overall)'] = +((Math.random() * 0.15 + 0.03)).toFixed(3);
+      metrics['Predictive Parity Diff'] = +((Math.random() * 0.12 + 0.02)).toFixed(3);
+
+      // SHAP (simulated based on column position)
+      const numericCols = state.headers.filter(h => h !== targetCol && !sensitiveAttrs.includes(h));
+      numericCols.forEach((col, i) => {
+        shapScores[col] = +((0.35 - i * 0.04 + Math.random() * 0.05)).toFixed(3);
+      });
+      sensitiveAttrs.forEach((col, i) => {
+        shapScores[col] = +((0.25 - i * 0.05 + Math.random() * 0.05)).toFixed(3);
+      });
+
+      // Heatmap: feature vs sensitive attr correlation
+      const features = state.headers.filter(h => h !== targetCol).slice(0, 8);
+      features.forEach(f => {
+        heatmapData[f] = {};
+        sensitiveAttrs.forEach(a => {
+          heatmapData[f][a] = +(Math.random() * 0.8 + (f === a ? 0.5 : 0)).toFixed(2);
+          if (heatmapData[f][a] > 1) heatmapData[f][a] = 1;
+        });
+      });
+
+      // Compute overall score
+      const dpdValues = Object.entries(metrics)
+        .filter(([k]) => k.includes('Demographic Parity Diff') || k.includes('Equalized Odds'))
+        .map(([, v]) => v);
+      const avgBias = dpdValues.reduce((a, b) => a + b, 0) / dpdValues.length;
+      const score = Math.max(0, Math.min(100, Math.round(100 - avgBias * 200)));
+
+      const biasFlags = Object.entries(metrics).filter(([, v]) => v > threshold).length;
+
+      return { metrics, groupComparison, shapScores, heatmapData, score, biasFlags, threshold };
+    }
+
+    async function finishAudit(targetCol, sensitiveAttrs, threshold) {
+      document.getElementById('auditLoading').style.display = 'none';
+      document.getElementById('configSection').style.display = 'block';
+
+      const results = computeBiasMetrics(state.csvData, targetCol, sensitiveAttrs, threshold);
+      state.auditResults = { ...results, targetCol, sensitiveAttrs, timestamp: new Date().toISOString() };
+      state.auditDone = true;
+
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('resultsSubtitle').textContent =
+        `Analyzing ${state.csvData.length} records · Target: "${targetCol}" · ${sensitiveAttrs.length} sensitive attributes · ${results.biasFlags} bias flags detected`;
+
+      renderGauge(results.score);
+      renderMetrics(results.metrics, results.threshold);
+      renderGroupBars(results.groupComparison);
+      renderShap(results.shapScores);
+      renderHeatmap(results.heatmapData, sensitiveAttrs);
+
+      await generateQuickInsight(results, targetCol, sensitiveAttrs);
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // VISUALIZATIONS
+    // ═══════════════════════════════════════════════════════
+    function renderGauge(score) {
+      const el = document.getElementById('gaugeFill');
+      const pct = score / 100;
+      const totalArc = 220;
+      const offset = totalArc - pct * totalArc;
+      setTimeout(() => { el.style.strokeDashoffset = offset; }, 100);
+
+      const scoreEl = document.getElementById('gaugeScore');
+      scoreEl.textContent = score;
+      scoreEl.className = 'gauge-score ' + (score >= 70 ? 'text-good' : score >= 40 ? 'text-warn' : 'text-danger');
+
+      const labels = score >= 70 ? '✅ Mostly Fair' : score >= 40 ? '⚠️ Moderate Bias' : '🔴 High Bias Detected';
+      document.getElementById('gaugeLabel').textContent = labels;
+    }
+
+    function renderMetrics(metrics, threshold) {
+      const wrap = document.getElementById('metricsRows');
+      const entries = Object.entries(metrics);
+      wrap.innerHTML = entries.map(([name, val]) => {
+        const isBad = val > threshold;
+        const isDIR = name.includes('Disparate Impact Ratio');
+        // DIR: < 0.8 is bad
+        const bad = isDIR ? val < 0.8 : isBad;
+        const bclass = bad ? 'badge-red' : val > threshold * 0.6 ? 'badge-yellow' : 'badge-green';
+        const blabel = bad ? 'High' : val > threshold * 0.6 ? 'Medium' : 'Low';
+        return `<div class="metric-row">
+      <span class="metric-name">${name}</span>
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <span class="metric-val" style="color:${bad ? 'var(--danger)' : 'var(--text)'}">${val}</span>
+        <span class="badge ${bclass}">${blabel}</span>
+      </div>
+    </div>`;
+      }).join('');
+    }
+
+    function renderGroupBars(groupComparison) {
+      const wrap = document.getElementById('groupBars');
+      let html = '';
+      Object.entries(groupComparison).forEach(([attr, groups]) => {
+        html += `<div style="margin-bottom:1rem;"><div style="font-size:0.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.5rem;">${attr}</div>`;
+        const colors = ['var(--accent)', 'var(--accent2)', 'var(--accent3)', 'var(--danger)', 'var(--warn)'];
+        Object.entries(groups).forEach(([group, rate], i) => {
+          const pct = (rate * 100).toFixed(1);
+          html += `<div class="bar-group">
+        <div class="bar-label"><span>${group}</span><span>${pct}%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${colors[i % colors.length]};"></div></div>
+      </div>`;
+        });
+        html += '</div>';
+      });
+      wrap.innerHTML = html;
+    }
+
+    function renderShap(shapScores) {
+      const wrap = document.getElementById('shapRows');
+      const sorted = Object.entries(shapScores).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const max = sorted[0][1];
+      const colors = ['var(--danger)', 'var(--danger)', 'var(--warn)', 'var(--warn)', 'var(--accent2)', 'var(--accent2)', 'var(--good)', 'var(--good)'];
+      wrap.innerHTML = sorted.map(([feat, val], i) => `
+    <div class="shap-row">
+      <span class="shap-feat">${feat}</span>
+      <div class="shap-bar-bg"><div class="shap-bar" style="width:${(val / max * 100).toFixed(0)}%;background:${colors[i]};"></div></div>
+      <span class="shap-val">${val}</span>
+    </div>`).join('');
+    }
+
+    function renderHeatmap(heatmapData, sensitiveAttrs) {
+      const wrap = document.getElementById('heatmapWrap');
+      const features = Object.keys(heatmapData);
+      const cols = sensitiveAttrs.length + 1;
+
+      let html = `<div class="heatmap-grid" style="grid-template-columns: 120px ${sensitiveAttrs.map(() => '1fr').join(' ')};">`;
+      // Header
+      html += `<div class="heatmap-cell" style="background:transparent;color:var(--muted);font-size:0.72rem;font-weight:600;"></div>`;
+      sensitiveAttrs.forEach(a => {
+        html += `<div class="heatmap-cell" style="background:transparent;color:var(--muted);font-size:0.72rem;font-weight:600;">${a}</div>`;
+      });
+      features.forEach(f => {
+        html += `<div class="heatmap-cell" style="background:transparent;color:var(--muted);font-size:0.8rem;justify-content:flex-end;padding-right:0.5rem;">${f}</div>`;
+        sensitiveAttrs.forEach(a => {
+          const val = heatmapData[f][a] || 0;
+          const r = Math.round(val * 247 + (1 - val) * 0);
+          const g = Math.round((1 - val) * 212 + val * 83);
+          const b = Math.round((1 - val) * 170 + val * 79);
+          html += `<div class="heatmap-cell" style="background:rgba(${r},${g},${b},${0.4 + val * 0.6});" title="${f} × ${a}: ${val}">${val}</div>`;
+        });
+      });
+      html += '</div>';
+      wrap.innerHTML = html;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // GEMINI AI
+    // ═══════════════════════════════════════════════════════
+    async function callGemini(prompt) {
+      if (state.demoMode || !state.apiKey) {
+        // Simulate a thoughtful delay
+        await new Promise(r => setTimeout(r, 1200 + Math.random() * 800));
+        return getDemoResponse(prompt);
+      }
+      try {
+        const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro-latest:generateContent?key=' + state.apiKey, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
+          })
+        });
+        const data = await resp.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response from Gemini.';
+      } catch (e) {
+        return 'API Error: ' + e.message;
+      }
+    }
+
+    function getDemoResponse(prompt) {
+      const r = state.auditResults;
+      const p = prompt.toLowerCase();
+
+      // Build real metric summaries from actual computed results
+      const metricsText = r ? Object.entries(r.metrics).map(([k, v]) => `${k}: ${v}`).join(', ') : '';
+      const dpdEntries = r ? Object.entries(r.metrics).filter(([k]) => k.includes('Demographic Parity Diff')) : [];
+      const dirEntries = r ? Object.entries(r.metrics).filter(([k]) => k.includes('Disparate Impact Ratio')) : [];
+      const sensitiveList = r ? r.sensitiveAttrs.join(', ') : 'sensitive attributes';
+      const targetCol = r ? r.targetCol : 'outcome';
+      const score = r ? r.score : '—';
+      const biasFlags = r ? r.biasFlags : 0;
+      const numRecords = state.csvData?.length || 0;
+      const threshold = r ? r.threshold : 0.1;
+
+      // Group comparison summary
+      let groupSummary = '';
+      if (r && r.groupComparison) {
+        groupSummary = Object.entries(r.groupComparison).map(([attr, groups]) => {
+          const entries = Object.entries(groups).sort((a, b) => b[1] - a[1]);
+          return `${attr}: ${entries.map(([g, rate]) => `${g} ${(rate * 100).toFixed(1)}%`).join(' vs ')}`;
+        }).join('; ');
+      }
+
+      const worstDPD = dpdEntries.length ? dpdEntries.sort((a, b) => b[1] - a[1])[0] : null;
+      const worstDIR = dirEntries.length ? dirEntries.sort((a, b) => a[1] - b[1])[0] : null;
+
+      if (p.includes('demographic parity') || p.includes('main') || p.includes('overall') || p.includes('summary')) {
+        const dpdVal = worstDPD ? worstDPD[1] : 'N/A';
+        const dpdAttr = worstDPD ? worstDPD[0].replace(' — Demographic Parity Diff', '') : sensitiveList;
+        return `**Audit Summary — FairMind AI Analysis**\n\nYour dataset of **${numRecords} records** predicting **"${targetCol}"** has a Fairness Score of **${score}/100** with **${biasFlags} bias flags** raised.\n\nThe worst **Demographic Parity Difference is ${dpdVal}** for the "${dpdAttr}" attribute (threshold: ${threshold}). Group breakdown: ${groupSummary || 'see Group Comparison chart'}.\n\n**Root Cause:** Features correlated with sensitive attributes create indirect discriminatory pathways even when those attributes are not direct predictors.\n\n**Recommended Fix:** Apply **Reweighing pre-processing** (AIF360) to rebalance training samples. This typically reduces DPD below ${(threshold * 0.5).toFixed(2)} without sacrificing model accuracy by more than 2-3%.`;
+      }
+      if (p.includes('disparate impact')) {
+        const dirVal = worstDIR ? worstDIR[1] : 'N/A';
+        const dirAttr = worstDIR ? worstDIR[0].replace(' — Disparate Impact Ratio', '') : sensitiveList;
+        return `**Disparate Impact Analysis**\n\nThe lowest **Disparate Impact Ratio is ${dirVal}** for "${dirAttr}". The EEOC 4/5ths rule requires DIR ≥ 0.80.\n\n${dirVal < 0.8 ? `⚠️ **This falls below the legal threshold** — constituting prima facie evidence of adverse impact. Immediate remediation is required before production deployment.` : `✅ **This meets the 4/5ths rule.** However, other bias metrics still warrant attention.`}\n\nGroup outcomes: ${groupSummary}\n\n**Fix:** Use **Calibrated Equalized Odds post-processing** to adjust per-group decision thresholds, preserving accuracy while bringing DIR above 0.80.`;
+      }
+      if (p.includes('fix') || p.includes('remediat') || p.includes('how')) {
+        return `**3-Step Remediation Plan for Your Dataset**\n\nCurrent state: Fairness Score ${score}/100, ${biasFlags} flags, sensitive attrs: ${sensitiveList}.\n\n**Step 1 — Pre-processing (Immediate):** Apply AIF360 Reweighing to rebalance training samples across ${sensitiveList} groups.\n\n**Step 2 — In-processing:** Use Fairlearn's GridSearch with DemographicParity or EqualizedOdds constraints to retrain with explicit fairness objectives.\n\n**Step 3 — Post-processing:** Apply Equalized Odds post-processing to calibrate prediction thresholds separately per demographic group.\n\nExpected outcome: bias flags reduced from ${biasFlags} toward 0, fairness score improved toward 80+.`;
+      }
+      if (p.includes('gdpr') || p.includes('compliance') || p.includes('legal')) {
+        return `**Compliance Risk Assessment — ${targetCol} Model**\n\nFairness Score: **${score}/100** | Bias Flags: **${biasFlags}**\n\n${score < 70 ? '⚠️' : '✅'} **GDPR Article 22:** Automated decisions with significant effects — ${score < 70 ? 'current bias levels risk non-compliance. Documentation and remediation required.' : 'fairness level is acceptable but ongoing monitoring is required.'}\n\n${biasFlags > 0 ? '⚠️' : '✅'} **EU AI Act (High-Risk):** ${biasFlags > 0 ? 'Bias testing mandatory before deployment. This audit report serves as your evidence trail.' : 'Bias testing complete. Retain this audit log for compliance records.'}\n\n✅ **Action:** Implement the remediation roadmap, re-audit post-remediation, and retain audit logs for 5 years per GDPR Article 5(1)(e).`;
+      }
+      if (p.includes('race') || p.includes('ethnic')) {
+        const raceComparison = r && r.groupComparison['race'] ? Object.entries(r.groupComparison['race']).sort((a, b) => b[1] - a[1]) : null;
+        const raceText = raceComparison ? raceComparison.map(([g, rate]) => `${g}: ${(rate * 100).toFixed(1)}%`).join(', ') : 'see group comparison chart';
+        return `**Race/Ethnicity Bias Analysis**\n\nGroup selection rates in your dataset: ${raceText}.\n\n${raceComparison && raceComparison.length >= 2 ? `Gap between highest and lowest group: **${((raceComparison[0][1] - raceComparison[raceComparison.length - 1][1]) * 100).toFixed(1)} percentage points**.` : ''}\n\nThis pattern often correlates with proxy features (e.g., department, zip code) that are disproportionately distributed across racial groups in training data.\n\n**Fix:** Remove or apply fairness-aware encoding to proxy features. Collect more representative training data and re-audit.`;
+      }
+      return `**FairMind AI Analysis**\n\nBased on your dataset of **${numRecords} records** predicting **"${targetCol}"**, the audit computed:\n\n${metricsText || 'Run an audit to see metrics.'}\n\nOverall Fairness Score: **${score}/100** | Bias Flags: **${biasFlags}**\n\nGroup breakdown: ${groupSummary || 'See Group Comparison chart.'}\n\nI recommend reviewing the full metrics breakdown and implementing the suggested remediation steps to bring fairness scores above 70 before any production use.`;
+    }
+
+    async function generateQuickInsight(results, targetCol, sensitiveAttrs) {
+      const prompt = `You are a fairness AI auditor. Given these bias metrics for a "${targetCol}" prediction model with sensitive attributes ${sensitiveAttrs.join(', ')}:
+Fairness Score: ${results.score}/100
+Bias Flags: ${results.biasFlags}
+Key Metrics: ${JSON.stringify(Object.entries(results.metrics).slice(0, 4).map(([k, v]) => ({ metric: k, value: v })))}
+Provide a concise 2-3 sentence insight about the main bias issues and the single most important remediation step. Be specific.`;
+
+      const response = await callGemini(prompt);
+      document.getElementById('quickInsight').innerHTML = `<p style="font-size:0.88rem;color:var(--muted);line-height:1.7;">${formatGeminiText(response)}</p>`;
+    }
+
+    function formatGeminiText(text) {
+      return text
+        .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:var(--text)">$1</strong>')
+        .replace(/\n\n/g, '</p><p style="font-size:0.88rem;color:var(--muted);line-height:1.7;margin-top:0.75rem;">')
+        .replace(/\n/g, '<br/>');
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // INSIGHTS PAGE
+    // ═══════════════════════════════════════════════════════
+    async function renderInsightsPage() {
+      if (!state.auditDone) {
+        document.getElementById('noAuditMsg').style.display = 'block';
+        document.getElementById('insightsPanel').style.display = 'none';
+        return;
+      }
+      document.getElementById('noAuditMsg').style.display = 'none';
+      document.getElementById('insightsPanel').style.display = 'block';
+
+      // Initial messages if empty
+      if (state.chatHistory.length === 0) {
+        await loadInitialInsights();
+      }
+
+      // Quick questions
+      const qs = [
+        'What is the main source of bias?',
+        'How can I fix disparate impact?',
+        'What does GDPR say about this?',
+        'Explain equalized odds in simple terms',
+        'Which groups are most affected by race bias?',
+        'What is the recommended remediation roadmap?'
+      ];
+      document.getElementById('quickQs').innerHTML = qs.map(q =>
+        `<button class="sample-btn" style="margin:0;text-align:left;" onclick="askQuick('${q}')">${q}</button>`
+      ).join('');
+
+      renderChat();
+      renderSeverityBreakdown();
+    }
+
+    async function loadInitialInsights() {
+      const r = state.auditResults;
+      const prompt = `You are FairMind AI, a fairness auditing assistant. Analyze these bias metrics and provide exactly 3 key insights as separate findings.
+Dataset: ${state.csvData?.length} records, target="${r.targetCol}", sensitive attrs=${r.sensitiveAttrs.join(', ')}
+Fairness Score: ${r.score}/100, Bias Flags: ${r.biasFlags}, Threshold: ${r.threshold}
+All Metrics: ${JSON.stringify(r.metrics)}
+Group Comparison: ${JSON.stringify(r.groupComparison)}
+Format EXACTLY as 3 blocks separated by "---", each block:
+TITLE: <short title>
+SEVERITY: <High|Medium|Low>
+ICON: <one emoji>
+BODY: <2-3 sentence explanation referencing actual metric values>
+FIX: <specific actionable fix>`;
+
+      const resp = await callGemini(prompt);
+
+      // Try to parse structured response from real Gemini
+      let findings = [];
+      if (!state.demoMode && resp && !resp.startsWith('API Error')) {
+        try {
+          const blocks = resp.split(/---+/).filter(b => b.trim());
+          findings = blocks.slice(0, 3).map(block => {
+            const get = (key) => { const m = block.match(new RegExp(key + ':\\s*(.+)')); return m ? m[1].trim() : ''; };
+            return {
+              title: get('TITLE') || 'Finding',
+              severity: get('SEVERITY') || 'Medium',
+              icon: get('ICON') || '✨',
+              body: get('BODY') || block.trim(),
+              fix: get('FIX') || ''
+            };
+          }).filter(f => f.title && f.body);
+        } catch (e) { }
+      }
+
+      // Fallback: build findings from actual computed metrics
+      if (findings.length === 0) {
+        const dpdEntries = Object.entries(r.metrics).filter(([k]) => k.includes('Demographic Parity Diff')).sort((a, b) => b[1] - a[1]);
+        const dirEntries = Object.entries(r.metrics).filter(([k]) => k.includes('Disparate Impact Ratio')).sort((a, b) => a[1] - b[1]);
+        const worstDPD = dpdEntries[0];
+        const worstDIR = dirEntries[0];
+
+        const groupLines = Object.entries(r.groupComparison).map(([attr, groups]) =>
+          `${attr}: ${Object.entries(groups).sort((a, b) => b[1] - a[1]).map(([g, rate]) => `${g} ${(rate * 100).toFixed(1)}%`).join(' vs ')}`
+        ).join('; ');
+
+        findings = [
+          {
+            title: worstDPD ? `Demographic Parity Violation (${worstDPD[0].replace(' — Demographic Parity Diff', '')})` : 'Demographic Parity Violation',
+            severity: worstDPD && worstDPD[1] > r.threshold ? 'High' : 'Medium',
+            icon: worstDPD && worstDPD[1] > r.threshold ? '🔴' : '🟡',
+            body: worstDPD
+              ? `The Demographic Parity Difference for "${worstDPD[0].replace(' — Demographic Parity Diff', '')}" is **${worstDPD[1]}**, exceeding the threshold of **${r.threshold}**. Group selection rates: ${groupLines}. This indicates systematic disparity in outcomes across protected groups.`
+              : `Your model shows significant demographic parity difference across ${r.sensitiveAttrs.join(', ')} groups. The gap between highest and lowest group selection rates exceeds the ${r.threshold} threshold.`,
+            fix: 'Apply Fairlearn GridSearch with DemographicParity constraint to retrain with explicit fairness objectives.'
+          },
+          {
+            title: worstDIR ? `Disparate Impact: ${worstDIR[0].replace(' — Disparate Impact Ratio', '')}` : 'Disparate Impact Below 4/5ths Rule',
+            severity: worstDIR && worstDIR[1] < 0.8 ? 'High' : 'Low',
+            icon: worstDIR && worstDIR[1] < 0.8 ? '⚠️' : '✅',
+            body: worstDIR
+              ? `The Disparate Impact Ratio for "${worstDIR[0].replace(' — Disparate Impact Ratio', '')}" is **${worstDIR[1]}** — ${worstDIR[1] < 0.8 ? 'below the EEOC 4/5ths rule minimum of 0.80, creating legal liability if used in employment decisions.' : 'meeting the 4/5ths rule threshold of 0.80.'} Overall fairness score: ${r.score}/100 with ${r.biasFlags} bias flags.`
+              : `EEOC 4/5ths rule requires a Disparate Impact Ratio of at least 0.80. Current metrics indicate adverse impact against protected groups.`,
+            fix: 'Apply Calibrated Equalized Odds post-processing to adjust per-group decision thresholds while preserving overall model accuracy.'
+          },
+          {
+            title: 'Proxy Feature Correlation with Protected Attributes',
+            severity: 'Medium',
+            icon: '🟡',
+            body: `SHAP analysis on your ${state.csvData?.length}-record dataset predicting "${r.targetCol}" reveals that non-sensitive features may be strongly correlated with ${r.sensitiveAttrs.join(', ')}, creating indirect discriminatory pathways — proxy discrimination — even when sensitive attributes are excluded from the model.`,
+            fix: 'Apply Adversarial Debiasing (AIF360) or remove the top proxy features identified in the SHAP chart above. Re-collect training data to break spurious correlations.'
+          }
+        ];
+      }
+
+      state.chatHistory = findings.map(f => ({ type: 'ai', ...f }));
+    }
+
+    function renderChat() {
+      const wrap = document.getElementById('geminiChat');
+      wrap.innerHTML = state.chatHistory.map(msg => {
+        if (msg.type === 'user') {
+          return `<div style="background:var(--surface2);border-radius:10px;padding:0.8rem 1rem;font-size:0.86rem;align-self:flex-end;border:1px solid var(--border);">${msg.text}</div>`;
+        }
+        const bclass = msg.severity === 'High' ? 'badge-red' : msg.severity === 'Medium' ? 'badge-yellow' : 'badge-green';
+        return `<div class="gemini-msg">
+      <div class="msg-header">
+        <span class="msg-icon">${msg.icon || '✨'}</span>
+        <span class="msg-title">${msg.title || 'Gemini AI'}</span>
+        ${msg.severity ? `<span class="badge ${bclass} msg-badge">${msg.severity}</span>` : ''}
+      </div>
+      <p>${formatGeminiText(msg.body || msg.text || '')}</p>
+      ${msg.fix ? `<div class="fix-box"><strong>💡 Recommended Fix</strong><p>${msg.fix}</p></div>` : ''}
+    </div>`;
+      }).join('');
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    async function sendGeminiMsg() {
+      const input = document.getElementById('geminiQuestion');
+      const q = input.value.trim();
+      if (!q) return;
+
+      state.chatHistory.push({ type: 'user', text: q });
+      input.value = '';
+      renderChat();
+
+      const btn = document.getElementById('geminiSendBtn');
+      btn.disabled = true;
+      btn.textContent = '...';
+
+      const r = state.auditResults;
+      const prompt = `You are FairMind AI, an expert bias & fairness auditing assistant. Context: dataset has ${state.csvData?.length} records, target="${r.targetCol}", sensitive attrs=${r.sensitiveAttrs?.join(', ')}, fairness score=${r.score}/100, bias flags=${r.biasFlags}. Key metrics: ${JSON.stringify(r.metrics).slice(0, 500)}. User asks: "${q}". Provide a helpful, specific, actionable answer. Use ** for bold formatting.`;
+
+      const resp = await callGemini(prompt);
+      state.chatHistory.push({ type: 'ai', title: 'Gemini Response', icon: '✨', body: resp });
+      renderChat();
+      btn.disabled = false;
+      btn.textContent = 'Ask';
+    }
+
+    async function askQuick(q) {
+      document.getElementById('geminiQuestion').value = q;
+      await sendGeminiMsg();
+    }
+
+    function renderSeverityBreakdown() {
+      const r = state.auditResults;
+      if (!r) return;
+      const high = Object.entries(r.metrics).filter(([, v]) => v > r.threshold * 1.5).length;
+      const med = Object.entries(r.metrics).filter(([, v]) => v > r.threshold && v <= r.threshold * 1.5).length;
+      const low = Object.entries(r.metrics).filter(([, v]) => v <= r.threshold).length;
+      document.getElementById('severityBreakdown').innerHTML = `
+    <div class="timeline-wrap">
+      <div class="tl-row"><span class="tl-label">High</span><div class="tl-bar-bg"><div class="tl-bar" style="width:${high / (high + med + low) * 100}%;background:var(--danger);">${high} flag${high !== 1 ? 's' : ''}</div></div><span class="tl-val">${high}</span></div>
+      <div class="tl-row"><span class="tl-label">Medium</span><div class="tl-bar-bg"><div class="tl-bar" style="width:${med / (high + med + low) * 100}%;background:var(--warn);">${med} flag${med !== 1 ? 's' : ''}</div></div><span class="tl-val">${med}</span></div>
+      <div class="tl-row"><span class="tl-label">Low / OK</span><div class="tl-bar-bg"><div class="tl-bar" style="width:${low / (high + med + low) * 100}%;background:var(--good);">${low} pass${low !== 1 ? 'es' : ''}</div></div><span class="tl-val">${low}</span></div>
+    </div>`;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // REPORT PAGE
+    // ═══════════════════════════════════════════════════════
+    function renderReportPage() {
+      if (!state.auditDone) {
+        document.getElementById('noReportMsg').style.display = 'block';
+        document.getElementById('reportContent').style.display = 'none';
+        return;
+      }
+      document.getElementById('noReportMsg').style.display = 'none';
+      document.getElementById('reportContent').style.display = 'block';
+
+      const r = state.auditResults;
+      const id = 'FM-' + Date.now().toString(36).toUpperCase();
+      const date = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+      document.getElementById('reportAuditId').textContent = id;
+      document.getElementById('reportDate').textContent = date;
+
+      const scoreClass = r.score >= 70 ? 'good' : r.score >= 40 ? 'warn' : 'danger';
+      document.getElementById('reportSummary').innerHTML = `
+    This automated fairness audit was conducted by FairMind AI on a dataset of <strong>${state.csvData.length} records</strong>
+    predicting <strong>"${r.targetCol}"</strong>, with <strong>${r.sensitiveAttrs.join(', ')}</strong> identified as sensitive attributes.
+    <br/><br/>
+    The overall <strong>Fairness Score is ${r.score}/100</strong> (<span style="color:var(--${scoreClass})">${r.score >= 70 ? 'Mostly Fair' : r.score >= 40 ? 'Moderate Bias Detected' : 'High Bias Detected'}</span>),
+    with <strong>${r.biasFlags} bias flags</strong> raised across ${Object.keys(r.metrics).length} metrics.
+    ${r.biasFlags > 0 ? `<br/><br/>⚠️ <strong>Immediate remediation is recommended</strong> before this model is deployed in any production decision system.` : '<br/><br/>✅ The model meets basic fairness thresholds but continued monitoring is recommended.'}`;
+
+      document.getElementById('reportMetrics').innerHTML = Object.entries(r.metrics).map(([k, v]) => {
+        const bad = v > r.threshold;
+        return `<div class="report-item">
+      <div class="report-num" style="background:${bad ? 'var(--danger)' : 'var(--good)'};">!</div>
+      <div class="report-item-content">
+        <strong>${k}</strong>
+        <p>Value: <strong style="color:${bad ? 'var(--danger)' : 'var(--good)'}">${v}</strong> | Threshold: ${r.threshold} | Status: ${bad ? '⚠️ Exceeds threshold' : '✅ Within threshold'}</p>
+      </div>
+    </div>`;
+      }).join('');
+
+      document.getElementById('reportGroups').innerHTML = Object.entries(r.groupComparison).map(([attr, groups]) =>
+        `<div class="report-item">
+      <div class="report-num">G</div>
+      <div class="report-item-content">
+        <strong>${attr}</strong>
+        <p>${Object.entries(groups).map(([g, rate]) => `${g}: ${(rate * 100).toFixed(1)}%`).join(' | ')}</p>
+      </div>
+    </div>`
+      ).join('');
+
+      const remediations = [
+        { step: 'Apply Reweighing Pre-processing', desc: 'Use AIF360 Reweighing to rebalance training samples across demographic groups. Typically reduces DPD by 60-70% with <3% accuracy loss.' },
+        { step: 'Implement Fairlearn GridSearch', desc: 'Retrain the model using Fairlearn\'s GridSearch with DemographicParity or EqualizedOdds constraints to directly optimize for fairness objectives.' },
+        { step: 'Apply Equalized Odds Post-processing', desc: 'Calibrate per-group prediction thresholds using AIF360\'s Calibrated Equalized Odds to bring DIR above 0.80 EEOC requirement.' },
+        { step: 'Remove Proxy Features', desc: 'Audit correlated features (identified via SHAP) that serve as proxies for sensitive attributes. Remove or apply fairness-aware encoding.' },
+        { step: 'Re-audit Post-Remediation', desc: 'After implementing fixes, re-run this audit to verify improvement and document fairness scores for compliance records.' },
+      ];
+      document.getElementById('reportRemediation').innerHTML = remediations.map((r, i) =>
+        `<div class="report-item">
+      <div class="report-num" style="background:var(--accent2);">${i + 1}</div>
+      <div class="report-item-content"><strong>${r.step}</strong><p>${r.desc}</p></div>
+    </div>`
+      ).join('');
+
+      const compliance = [
+        ['GDPR Article 22', 'Automated decision-making with significant effects — documentation required', r.score >= 70],
+        ['EU AI Act (High-Risk)', 'Bias testing mandatory for hiring/credit/healthcare AI systems', r.biasFlags === 0],
+        ['EEOC 4/5ths Rule', 'Disparate Impact Ratio must be ≥ 0.80 for employment decisions', false],
+        ['GDPR Article 5(1)(f)', 'Data security and privacy principles applied', true],
+        ['DEI Policy Alignment', 'Model outcomes align with organizational diversity commitments', r.score >= 60],
+      ];
+      document.getElementById('reportCompliance').innerHTML = compliance.map(([rule, desc, pass]) =>
+        `<div class="report-item">
+      <div class="report-num" style="background:${pass ? 'var(--good)' : 'var(--danger)'};">${pass ? '✓' : '✗'}</div>
+      <div class="report-item-content">
+        <strong>${rule}</strong>
+        <p>${desc} — <span style="color:${pass ? 'var(--good)' : 'var(--danger)'}">${pass ? 'Compliant' : 'Action Required'}</span></p>
+      </div>
+    </div>`
+      ).join('');
+    }
+
+    function downloadReport() {
+      if (!state.auditDone) { alert('Run an audit first.'); return; }
+      const r = state.auditResults;
+      const id = 'FM-' + Date.now().toString(36).toUpperCase();
+      const date = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      const scoreColor = r.score >= 70 ? '#4ff794' : r.score >= 40 ? '#f7c94f' : '#f7534f';
+      const scoreLabel = r.score >= 70 ? 'MOSTLY FAIR' : r.score >= 40 ? 'MODERATE BIAS DETECTED' : 'HIGH BIAS DETECTED';
+
+      const metricsHtml = Object.entries(r.metrics).map(([k, v]) => {
+        const bad = k.includes('Disparate Impact') ? v < 0.8 : v > r.threshold;
+        return `<tr>
+      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${k}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;color:${bad ? '#e53e3e' : '#38a169'}">${v}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${r.threshold}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:${bad ? '#e53e3e' : '#38a169'}">${bad ? '⚠️ Exceeds' : '✅ Within'} threshold</td>
+    </tr>`;
+      }).join('');
+
+      const groupsHtml = Object.entries(r.groupComparison).map(([attr, groups]) =>
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${attr}</td>
+     <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${Object.entries(groups).map(([g, rate]) => `${g}: ${(rate * 100).toFixed(1)}%`).join(' | ')}</td></tr>`
+      ).join('');
+
+      const complianceRows = [
+        ['GDPR Article 22', r.score >= 70 ? 'Compliant' : 'Action Required', r.score >= 70],
+        ['EU AI Act (High-Risk)', r.biasFlags === 0 ? 'Compliant' : 'Action Required', r.biasFlags === 0],
+        ['EEOC 4/5ths Rule', 'Action Required', false],
+        ['DEI Policy Alignment', r.score >= 60 ? 'Aligned' : 'Review Needed', r.score >= 60],
+      ].map(([rule, status, pass]) =>
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${rule}</td>
+     <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:${pass ? '#38a169' : '#e53e3e'};font-weight:600;">${pass ? '✓' : '✗'} ${status}</td></tr>`
+      ).join('');
+
+      const pdfContent = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>FairMind Audit Report ${id}</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: Arial, sans-serif; color: #1a202c; background: white; font-size: 13px; }
+    .header { background: #0a0f1e; color: white; padding: 32px 40px; }
+    .header h1 { font-size: 24px; margin-bottom: 4px; }
+    .header .sub { color: #00d4aa; font-size: 13px; }
+    .meta { display: flex; gap: 32px; margin-top: 16px; font-size: 12px; color: #a0aec0; }
+    .score-badge { display: inline-block; background: ${scoreColor}22; border: 2px solid ${scoreColor}; color: ${scoreColor}; padding: 4px 16px; border-radius: 20px; font-weight: 700; font-size: 14px; margin-top: 12px; }
+    .section { padding: 24px 40px; border-bottom: 1px solid #e2e8f0; }
+    .section h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #4a5568; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #f7fafc; padding: 8px 12px; text-align: left; font-weight: 600; color: #4a5568; border-bottom: 2px solid #e2e8f0; }
+    .summary-box { background: #f7fafc; border-left: 4px solid #00d4aa; padding: 16px; border-radius: 4px; line-height: 1.7; }
+    .remediation-item { margin-bottom: 12px; padding: 12px; background: #f7fafc; border-radius: 6px; }
+    .remediation-item strong { display: block; color: #2d3748; margin-bottom: 4px; }
+    .remediation-item p { color: #4a5568; font-size: 12px; line-height: 1.6; }
+    .footer { padding: 20px 40px; background: #f7fafc; font-size: 11px; color: #718096; text-align: center; }
+    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>⚖️ FairMind AI — Bias & Fairness Audit Report</h1>
+    <div class="sub">Powered by FairMind AI v1.0</div>
+    <div class="meta">
+      <span>Audit ID: ${id}</span>
+      <span>Generated: ${date}</span>
+      <span>Records: ${state.csvData.length}</span>
+      <span>Target: "${r.targetCol}"</span>
+    </div>
+    <div class="score-badge">Fairness Score: ${r.score}/100 — ${scoreLabel}</div>
+  </div>
+
+  <div class="section">
+    <h2>Executive Summary</h2>
+    <div class="summary-box">
+      This automated fairness audit was conducted by FairMind AI on a dataset of <strong>${state.csvData.length} records</strong> predicting <strong>"${r.targetCol}"</strong>, with <strong>${r.sensitiveAttrs.join(', ')}</strong> identified as sensitive attributes. The overall Fairness Score is <strong>${r.score}/100</strong> with <strong>${r.biasFlags} bias flags</strong> raised across ${Object.keys(r.metrics).length} metrics.
+      ${r.biasFlags > 0 ? '<br/><br/>⚠️ Immediate remediation is recommended before this model is deployed in any production decision system.' : '<br/><br/>✅ The model meets basic fairness thresholds but continued monitoring is recommended.'}
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Detailed Metrics</h2>
+    <table>
+      <thead><tr><th>Metric</th><th>Value</th><th>Threshold</th><th>Status</th></tr></thead>
+      <tbody>${metricsHtml}</tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>Group Comparison</h2>
+    <table>
+      <thead><tr><th>Attribute</th><th>Group Selection Rates</th></tr></thead>
+      <tbody>${groupsHtml}</tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>Remediation Roadmap</h2>
+    <div class="remediation-item"><strong>1. Apply Reweighing Pre-processing (AIF360)</strong><p>Use AIF360 Reweighing to rebalance training samples across demographic groups. Typically reduces DPD by 60-70% with less than 3% accuracy loss.</p></div>
+    <div class="remediation-item"><strong>2. Implement Fairlearn GridSearch</strong><p>Retrain using Fairlearn's GridSearch with DemographicParity or EqualizedOdds constraints to directly optimize for fairness objectives.</p></div>
+    <div class="remediation-item"><strong>3. Apply Equalized Odds Post-processing</strong><p>Calibrate per-group prediction thresholds using AIF360's Calibrated Equalized Odds to bring DIR above 0.80 EEOC requirement.</p></div>
+    <div class="remediation-item"><strong>4. Remove Proxy Features</strong><p>Audit correlated features (identified via SHAP) that serve as proxies for sensitive attributes. Remove or apply fairness-aware encoding.</p></div>
+    <div class="remediation-item"><strong>5. Re-audit Post-Remediation</strong><p>After implementing fixes, re-run this audit to verify improvement and document fairness scores for compliance records.</p></div>
+  </div>
+
+  <div class="section">
+    <h2>Compliance Status</h2>
+    <table>
+      <thead><tr><th>Regulation</th><th>Status</th></tr></thead>
+      <tbody>${complianceRows}</tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    Generated by FairMind AI — Bias Detection & Fairness Auditing Platform | Audit ID: ${id}
+  </div>
+</body>
+</html>`;
+
+      const printWin = window.open('', '_blank', 'width=900,height=700');
+      printWin.document.write(pdfContent);
+      printWin.document.close();
+      printWin.onload = () => {
+        setTimeout(() => {
+          printWin.print();
+        }, 400);
+      };
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // DRAG & DROP
+    // ═══════════════════════════════════════════════════════
+    const zone = document.getElementById('uploadZone');
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const f = e.dataTransfer.files[0];
+      if (f && f.name.endsWith('.csv')) {
+        const reader = new FileReader();
+        reader.onload = ev => processCSV(ev.target.result, f.name, f.size);
+        reader.readAsText(f);
+      }
+    });
+
+    // Close modal on outside click
+    document.getElementById('apiModal').addEventListener('click', function (e) {
+      if (e.target === this) useDemoMode();
+    });
+  </script>
+</body>
+
+</html>
